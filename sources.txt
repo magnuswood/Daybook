@@ -61,6 +61,7 @@ Writers | Kevin Kelly | https://kk.org/thetechnium/feed/
 Writers | Austin Kleon | https://austinkleon.substack.com
 Writers | Seth Godin | https://seths.blog/feed/
 Writers | Margaret Heffernan | heffernanm.substack.com
+Writers | Ryan Holiday | ryanholiday.net
 
 Country Diary | Guardian | guardian:environment/series/country-diary
 
