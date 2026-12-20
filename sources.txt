@@ -2,7 +2,7 @@
 #
 # One source per line:   Section | Name | address
 #
-# Section is one of: UK, World, Environment, AI, Technology, Work, Writers, Country Diary, Gen X & Ageism
+# Section is one of: UK, World, Environment, AI, AI Writers, Technology, Work, Writers, Country Diary, Gen X & Ageism
 # Name is what appears on the story card.
 # Address can be any web address: a site, a Substack (name.substack.com) or a feed.
 # The build finds the feed itself.
@@ -42,12 +42,13 @@ AI | Latent Space | https://www.latent.space
 AI | Personal Agent UK | https://personalagent.uk
 AI | Ethan Mollick | https://www.oneusefulthing.org
 AI | Simon Willison | https://simonwillison.net/atom/everything/
-AI | Cory Doctorow | pluralistic.net
-AI | Molly White | citationneeded.news
-AI | Jack Clark | importai.substack.com
-AI | Henry Farrell | www.programmablemutter.com
-AI | John Naughton | memex.naughtons.org
-AI | Dan Davies | backofmind.substack.com
+
+AI Writers | Cory Doctorow | pluralistic.net
+AI Writers | Molly White | citationneeded.news
+AI Writers | Jack Clark | importai.substack.com
+AI Writers | Henry Farrell | www.programmablemutter.com
+AI Writers | John Naughton | memex.naughtons.org
+AI Writers | Dan Davies | backofmind.substack.com
 
 Technology | BBC | https://feeds.bbci.co.uk/news/technology/rss.xml
 Technology | Guardian | guardian:technology

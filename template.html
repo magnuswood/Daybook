@@ -170,7 +170,7 @@ function sectionFull(s) {
     ${gridItems.length ? `<div class="grid">${gridItems.map(card).join("")}</div>` : ""}
     ${listItems.length ? `<div class="list">${listItems.map(row).join("")}</div>` : ""}</section>`;
 }
-const LISTS = { genx: false, writers: true };
+const LISTS = { genx: false, writers: true, aiwriters: true };
 function sectionBody(s) {
   if (!s.items.length) return `<p class="empty">Nothing came through from these feeds on the last update.</p>`;
   if (s.key in LISTS) return `<div class="list">${s.items.map((x) => row(x, LISTS[s.key])).join("")}</div>`;
@@ -181,7 +181,7 @@ const head = (s, more) => `<div class="sechead"><h2>${esc(s.label)}</h2>${more ?
 const GROUPS = [
   { key: "today", label: "Today", icon: '<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
   { key: "news", label: "News", sections: ["uk", "world"], icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>' },
-  { key: "topics", label: "Topics", sections: ["environment", "technology", "ai", "work"], icon: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>' },
+  { key: "topics", label: "Topics", sections: ["environment", "technology", "ai", "aiwriters", "work"], icon: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>' },
   { key: "reading", label: "Reading", sections: ["writers", "diary", "genx"], icon: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/>' },
 ];
 const sec = (k) => DATA.sections.find((x) => x.key === k);
