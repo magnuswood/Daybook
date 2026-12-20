@@ -2,7 +2,7 @@
 """Build The Daybook: fetch RSS feeds, embed resized images, write index.html.
 Usage: python3 build.py OUTPUT_HTML
 """
-import sys, json, re, html, base64, io, subprocess, hashlib
+import sys, json, re, html, base64, io, subprocess, hashlib, copy
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor
@@ -46,6 +46,11 @@ SECTION_DEFS = [
     ("genx", "Gen X & Ageism", 14, 14),
 ]
 REPORT = []
+
+# Last good stories per source, so a source that fails briefly keeps its stories for up to a day
+CACHE_URL = os.environ.get("DAYBOOK_CACHE_URL", "https://magnuswood.github.io/Daybook/cache.json")
+CACHE_HOURS = 24
+OLD_CACHE, NEW_CACHE = {}, {}
 
 
 def load_sources():
@@ -310,7 +315,21 @@ def build_section(sec):
     key, label, feeds, n, cap = sec
     items = []
     for name, addr in feeds:
-        got = sorted(fetch(name, addr), key=lambda x: x["d"], reverse=True)
+        ck = f"{key}|{name}|{addr}"
+        got = fetch(name, addr)
+        if got:
+            NEW_CACHE[ck] = {"at": datetime.now(timezone.utc).isoformat(), "items": copy.deepcopy(got)}
+        else:
+            old = OLD_CACHE.get(ck)
+            try:
+                fresh = old and datetime.now(timezone.utc) - datetime.fromisoformat(old["at"]) < timedelta(hours=CACHE_HOURS)
+            except Exception:
+                fresh = False
+            if fresh:
+                got = copy.deepcopy(old["items"])
+                NEW_CACHE[ck] = old
+                REPORT.append(f"{name}: showing its stories from the build at {old['at'][11:16]} UTC {old['at'][:10]}")
+        got = sorted(got, key=lambda x: x["d"], reverse=True)
         items.extend(got[:cap])
     if key == "diary":
         for x in items:
@@ -363,7 +382,16 @@ def embed(url, width):
         return None
 
 
+def load_cache():
+    raw = curl(CACHE_URL)
+    try:
+        OLD_CACHE.update(json.loads(raw))
+    except Exception:
+        pass
+
+
 def main():
+    load_cache()
     with ThreadPoolExecutor(8) as ex:
         sections = list(ex.map(build_section, load_sources()))
     seen = set()
@@ -397,6 +425,8 @@ def main():
         print(f"  {s_['label']}: {len(s_['items'])}")
     for r in REPORT:
         print("  note:", r)
+    with open(os.path.join(os.path.dirname(os.path.abspath(OUT)), "cache.json"), "w", encoding="utf-8") as f:
+        json.dump(NEW_CACHE, f, ensure_ascii=False)
     status = os.path.join(os.path.dirname(os.path.abspath(OUT)), "status.txt")
     with open(status, "w", encoding="utf-8") as f:
         f.write(f"The Daybook, built {data['built']}\n\n")
