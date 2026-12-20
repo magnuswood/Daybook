@@ -88,7 +88,7 @@ def gated(src):
 
 
 def curl(url, binary=False):
-    r = subprocess.run(["curl", "-sL", "--max-time", "15", "-A", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) TheDaybook/1.0", url],
+    r = subprocess.run(["curl", "-sL", "--retry", "2", "--retry-delay", "2", "--max-time", "20", "-A", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) TheDaybook/1.0", url],
                        capture_output=True)
     if r.returncode != 0:
         return None
@@ -195,6 +195,9 @@ def find_feed(addr):
     """Turn any web address into a feed address, or None."""
     if not re.match(r"https?://", addr):
         addr = "https://" + addr
+    host = urllib.parse.urlparse(addr).netloc.lower()
+    if host.endswith(".substack.com") and urllib.parse.urlparse(addr).path in ("", "/"):
+        return addr.rstrip("/") + "/feed"
     page = curl(addr)
     if not page:
         return None
@@ -281,6 +284,11 @@ def fetch(name, addr):
             return guardian(name, addr.split(":", 1)[1].strip())
         if addr.startswith("search:"):
             return news_search(name, addr.split(":", 1)[1].strip())
+        direct = re.match(r"https?://", addr) and re.search(r"(rss|atom|feed|\.xml)", addr.split("?")[0].lower())
+        if direct:
+            got = parse(name, addr)
+            if got:
+                return got
         feed = find_feed(addr)
         if not feed:
             REPORT.append(f"{name}: no feed found at {addr}")
@@ -389,6 +397,12 @@ def main():
         print(f"  {s_['label']}: {len(s_['items'])}")
     for r in REPORT:
         print("  note:", r)
+    status = os.path.join(os.path.dirname(os.path.abspath(OUT)), "status.txt")
+    with open(status, "w", encoding="utf-8") as f:
+        f.write(f"The Daybook, built {data['built']}\n\n")
+        for s_ in data["sections"]:
+            f.write(f"{s_['label']}: {len(s_['items'])} stories\n")
+        f.write("\nProblems:\n" + ("\n".join(REPORT) if REPORT else "none") + "\n")
 
 
 if __name__ == "__main__":
