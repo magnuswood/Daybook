@@ -14,6 +14,7 @@
 #
 # A line starting with # is ignored. Put # in front of a line to switch a source off.
 # Save the file and the Daybook rebuilds in about two minutes.
+# Any source that failed on the last build is listed at magnuswood.github.io/Daybook/status.txt
 
 UK | BBC | https://feeds.bbci.co.uk/news/uk/rss.xml
 UK | BBC Politics | https://feeds.bbci.co.uk/news/politics/rss.xml
