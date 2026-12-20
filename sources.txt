@@ -42,6 +42,12 @@ AI | Latent Space | https://www.latent.space
 AI | Personal Agent UK | https://personalagent.uk
 AI | Ethan Mollick | https://www.oneusefulthing.org
 AI | Simon Willison | https://simonwillison.net/atom/everything/
+AI | Cory Doctorow | pluralistic.net
+AI | Molly White | citationneeded.news
+AI | Jack Clark | importai.substack.com
+AI | Henry Farrell | www.programmablemutter.com
+AI | John Naughton | memex.naughtons.org
+AI | Dan Davies | backofmind.substack.com
 
 Technology | BBC | https://feeds.bbci.co.uk/news/technology/rss.xml
 Technology | Guardian | guardian:technology
