@@ -52,9 +52,8 @@ Work | The Conversation | https://theconversation.com/uk/business/articles.atom
 
 Writers | Kevin Kelly | https://kk.org/thetechnium/feed/
 Writers | Austin Kleon | https://austinkleon.substack.com
-Writers | Maria Popova | https://www.themarginalian.org/feed/
 Writers | Seth Godin | https://seths.blog/feed/
-Writers | Robin Sloan | https://robinsloan.com/feed.xml
+Writers | Margaret Heffernan | heffernanm.substack.com
 
 Country Diary | Guardian | guardian:environment/series/country-diary
 
