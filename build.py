@@ -38,7 +38,7 @@ SECTION_DEFS = [
     ("uk", "UK", 20, 6),
     ("world", "World", 14, 6),
     ("environment", "Environment", 12, 6),
-    ("ai", "AI", 20, 5),
+    ("ai", "AI", 30, 5),
     ("technology", "Technology", 12, 6),
     ("work", "Work", 14, 6),
     ("writers", "Writers", 14, 3),
