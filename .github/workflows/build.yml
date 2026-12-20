@@ -5,6 +5,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
+    paths: ["sources.txt", "build.py", "template.html", "static/**", ".github/workflows/**"]
 permissions:
   contents: read
   pages: write
@@ -28,6 +29,8 @@ jobs:
           mkdir -p site
           python3 build.py site/index.html --standalone
           cp static/* site/
+        env:
+          GUARDIAN_KEY: ${{ secrets.GUARDIAN_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

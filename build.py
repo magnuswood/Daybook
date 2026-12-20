@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Magnus Daily: fetch RSS feeds, embed resized images, write index.html.
+"""Build The Daybook: fetch RSS feeds, embed resized images, write index.html.
 Usage: python3 build.py OUTPUT_HTML
 """
 import sys, json, re, html, base64, io, subprocess, hashlib
@@ -27,33 +27,46 @@ body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display
 MEDIA = "{http://search.yahoo.com/mrss/}"
 ATOM = "{http://www.w3.org/2005/Atom}"
 
-SECTIONS = [
-    ("uk", "UK", [("BBC", "https://feeds.bbci.co.uk/news/uk/rss.xml"),
-                  ("Guardian", "https://www.theguardian.com/uk-news/rss")], 12),
-    ("world", "World", [("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"),
-                        ("Guardian", "https://www.theguardian.com/world/rss")], 12),
-    ("environment", "Environment", [("BBC", "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"),
-                                    ("Guardian", "https://www.theguardian.com/uk/environment/rss")], 10),
-    ("ai", "AI", [("Guardian", "https://www.theguardian.com/technology/artificialintelligenceai/rss"),
-                  ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
-                  ("Ars Technica", "https://arstechnica.com/ai/feed/"),
-                  ("Ethan Mollick", "https://www.oneusefulthing.org/feed"),
-                  ("Simon Willison", "https://simonwillison.net/atom/everything/")], 12),
-    ("technology", "Technology", [("BBC", "https://feeds.bbci.co.uk/news/technology/rss.xml"),
-                                  ("Guardian", "https://www.theguardian.com/uk/technology/rss")], 10),
-    ("work", "Work", [("Guardian", "https://www.theguardian.com/money/work-and-careers/rss"),
-                      ("Personnel Today", "https://www.personneltoday.com/feed/"),
-                      ("The Conversation", "https://theconversation.com/uk/business/articles.atom")], 12),
-    ("writers", "Writers", [("Kevin Kelly", "https://kk.org/thetechnium/feed/"),
-                            ("Austin Kleon", "https://austinkleon.substack.com/feed"),
-                            ("Maria Popova", "https://www.themarginalian.org/feed/"),
-                            ("Seth Godin", "https://seths.blog/feed/"),
-                            ("Robin Sloan", "https://robinsloan.com/feed.xml")], 12),
-    ("diary", "Country Diary", [("Guardian", "https://www.theguardian.com/environment/series/country-diary/rss")], 7),
-    ("genx", "Gen X & Ageism", [
-        ("Google News", "https://news.google.com/rss/search?q=%28%22Generation+X%22+OR+%22Gen+X%22%29+%28work+OR+workers+OR+jobs+OR+employment+OR+career+OR+redundancy+OR+retirement+OR+pension+OR+leadership%29+when%3A14d&hl=en-GB&gl=GB&ceid=GB:en"),
-        ("Google News", "https://news.google.com/rss/search?q=%28ageism+OR+%22age+discrimination%22+OR+%22older+workers%22%29+when%3A14d&hl=en-GB&gl=GB&ceid=GB:en")], 14),
+import os, urllib.parse
+from datetime import timedelta
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUARDIAN_KEY = os.environ.get("GUARDIAN_KEY", "").strip()
+
+# Section order, page keys, how many stories each holds, and the most any one source may contribute
+SECTION_DEFS = [
+    ("uk", "UK", 20, 6),
+    ("world", "World", 14, 6),
+    ("environment", "Environment", 12, 6),
+    ("ai", "AI", 20, 5),
+    ("technology", "Technology", 12, 6),
+    ("work", "Work", 14, 6),
+    ("writers", "Writers", 14, 3),
+    ("diary", "Country Diary", 7, 7),
+    ("genx", "Gen X & Ageism", 14, 14),
 ]
+REPORT = []
+
+
+def load_sources():
+    by_label = {label.lower(): key for key, label, _, _ in SECTION_DEFS}
+    feeds = {key: [] for key, _, _, _ in SECTION_DEFS}
+    path = os.path.join(HERE, "sources.txt")
+    for n, raw in enumerate(open(path, encoding="utf-8"), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 3 or not all(parts):
+            REPORT.append(f"line {n}: skipped, needs Section | Name | address")
+            continue
+        sec, name, addr = parts
+        key = by_label.get(sec.lower())
+        if not key:
+            REPORT.append(f"line {n}: skipped, no section called '{sec}'")
+            continue
+        feeds[key].append((name, addr))
+    return [(key, label, feeds[key], n, cap) for key, label, n, cap in SECTION_DEFS]
 
 
 # Publishers with hard paywalls or tight meters, dropped from the Google News searches
@@ -75,7 +88,7 @@ def gated(src):
 
 
 def curl(url, binary=False):
-    r = subprocess.run(["curl", "-sL", "--max-time", "15", "-A", "Mozilla/5.0 MagnusDaily", url],
+    r = subprocess.run(["curl", "-sL", "--max-time", "15", "-A", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) TheDaybook/1.0", url],
                        capture_output=True)
     if r.returncode != 0:
         return None
@@ -85,14 +98,16 @@ def curl(url, binary=False):
 def clean(text, limit=220):
     t = html.unescape(re.sub(r"<[^>]+>", " ", text or ""))
     t = re.sub(r"\s+", " ", t).strip()
-    t = re.sub(r"(Continue reading\.*|Read the full story at .*)$", "", t).strip()
+    t = re.sub(r"(Continue reading\.*|Read the full story at .*|The post .* appeared first on .*)$", "", t).strip()
+    if re.match(r"(?i)open this post in the browser", t):
+        t = ""
     if len(t) > limit:
         t = t[:limit].rsplit(" ", 1)[0] + "…"
     return t
 
 
 def pick_image(item, source):
-    if source == "BBC":
+    if "bbci.co.uk" in source:
         th = item.find(MEDIA + "thumbnail")
         if th is not None and th.get("url"):
             return re.sub(r"/standard/\d+/", "/standard/800/", th.get("url"))
@@ -142,10 +157,10 @@ def parse(source, url):
         except Exception:
             dt = datetime.now(timezone.utc)
         # BBC feeds include video/sport/iplayer links that age badly; keep articles
-        if source == "BBC" and ("/videos/" in link or "/sounds/" in link or "/iplayer/" in link):
+        if "bbc." in link and ("/videos/" in link or "/sounds/" in link or "/iplayer/" in link):
             continue
         out.append({"t": title, "u": link, "s": summary, "src": src,
-                    "d": dt.isoformat(), "img": pick_image(it, source) if source != "Google News" else None})
+                    "d": dt.isoformat(), "img": pick_image(it, url) if source != "Google News" else None})
     return out
 
 
@@ -171,19 +186,124 @@ def parse_atom(root, source):
     return out
 
 
+def looks_like_feed(text):
+    head = (text or "")[:1500].lower()
+    return "<rss" in head or "<feed" in head or "<rdf:rdf" in head
+
+
+def find_feed(addr):
+    """Turn any web address into a feed address, or None."""
+    if not re.match(r"https?://", addr):
+        addr = "https://" + addr
+    page = curl(addr)
+    if not page:
+        return None
+    if looks_like_feed(page):
+        return addr
+    for m in re.finditer(r"<link[^>]+>", page, re.I):
+        tag = m.group(0)
+        if re.search(r"application/(rss|atom)\+xml", tag, re.I):
+            href = re.search(r'href=["\']([^"\']+)', tag)
+            if href:
+                return urllib.parse.urljoin(addr, html.unescape(href.group(1)))
+    base = addr.rstrip("/")
+    for tail in ("/feed", "/rss.xml", "/feed.xml", "/rss", "/atom.xml", "/index.xml"):
+        if looks_like_feed(curl(base + tail)):
+            return base + tail
+    return None
+
+
+def guardian(name, ref):
+    if not GUARDIAN_KEY:
+        REPORT.append(f"{name}: skipped, no Guardian key set")
+        return []
+    q = {"api-key": GUARDIAN_KEY, "page-size": "20", "order-by": "newest",
+         "show-fields": "thumbnail,trailText", "type": "article"}
+    q["tag" if "/" in ref else "section"] = ref
+    raw = curl("https://content.guardianapis.com/search?" + urllib.parse.urlencode(q))
+    try:
+        res = json.loads(raw)["response"]["results"]
+    except Exception:
+        REPORT.append(f"{name}: Guardian did not answer")
+        return []
+    out = []
+    for r in res:
+        f = r.get("fields") or {}
+        img = f.get("thumbnail")
+        if img:
+            img = re.sub(r"/\d+\.jpg$", "/1000.jpg", img)
+        out.append({"t": clean(r.get("webTitle"), 300), "u": r["webUrl"], "s": clean(f.get("trailText")),
+                    "src": name, "d": datetime.fromisoformat(r["webPublicationDate"].replace("Z", "+00:00")).isoformat(), "img": img, "thumb": f.get("thumbnail")})
+    return out
+
+
+def news_search(name, query):
+    url = ("https://www.bing.com/news/search?format=rss&setlang=en-GB&cc=GB&qft=sortbydate%3d%221%22&q="
+           + urllib.parse.quote_plus(query))
+    raw = curl(url)
+    out = []
+    try:
+        root = ET.fromstring(raw.encode("utf-8"))
+    except Exception:
+        REPORT.append(f"{name}: search did not answer")
+        return out
+    cutoff = datetime.now(timezone.utc) - timedelta(days=21)
+    # a story must actually mention the search: the quoted phrase if there is one, else the first word
+    m = re.search(r'"([^"]+)"', query)
+    must = (m.group(1) if m else query.split()[0]).lower()
+    for it in root.iter("item"):
+        link = it.findtext("link") or ""
+        real = urllib.parse.parse_qs(urllib.parse.urlparse(link).query).get("url", [link])[0]
+        src = ""
+        for child in it:
+            if child.tag.endswith("Source"):
+                src = (child.text or "").strip()
+        src = re.sub(r"\s+on MSN$", "", src)
+        if not src or gated(src) or gated(real):
+            continue
+        text = ((it.findtext("title") or "") + " " + (it.findtext("description") or "")).lower()
+        if must not in text:
+            continue
+        try:
+            dt = parsedate_to_datetime(it.findtext("pubDate")).astimezone(timezone.utc)
+        except Exception:
+            continue
+        if dt < cutoff:
+            continue
+        out.append({"t": clean(it.findtext("title"), 300), "u": real, "s": clean(it.findtext("description")),
+                    "src": src, "d": dt.isoformat(), "img": None})
+    return out
+
+
+def fetch(name, addr):
+    try:
+        if addr.startswith("guardian:"):
+            return guardian(name, addr.split(":", 1)[1].strip())
+        if addr.startswith("search:"):
+            return news_search(name, addr.split(":", 1)[1].strip())
+        feed = find_feed(addr)
+        if not feed:
+            REPORT.append(f"{name}: no feed found at {addr}")
+            return []
+        got = parse(name, feed)
+        if not got:
+            REPORT.append(f"{name}: feed empty or unreadable ({feed})")
+        return got
+    except Exception as e:
+        REPORT.append(f"{name}: failed ({e})")
+        return []
+
+
 def norm(t):
     return re.sub(r"[^a-z0-9]", "", t.lower())[:60]
 
 
-PER_SOURCE = {"ai": 3, "writers": 3}
-
-
 def build_section(sec):
-    key, label, feeds, n = sec
+    key, label, feeds, n, cap = sec
     items = []
-    for source, url in feeds:
-        got = sorted(parse(source, url), key=lambda x: x["d"], reverse=True)
-        items.extend(got[:PER_SOURCE[key]] if key in PER_SOURCE else got)
+    for name, addr in feeds:
+        got = sorted(fetch(name, addr), key=lambda x: x["d"], reverse=True)
+        items.extend(got[:cap])
     if key == "diary":
         for x in items:
             m = re.match(r"(?i)country diary(?: \d{4})?:\s*(.*?)(?:\s*\|\s*(.+))?$", x["t"])
@@ -199,8 +319,8 @@ def build_section(sec):
             continue
         seen.add(k)
         uniq.append(x)
-    # interleave sources so one publisher does not swamp the top
-    if len(feeds) > 1 and feeds[0][0] != "Google News":
+    # interleave sources so one publisher does not swamp the top (not for searches)
+    if len(feeds) > 1 and not any(a.startswith("search:") for _, a in feeds):
         by = {}
         for x in uniq:
             by.setdefault(x["src"], []).append(x)
@@ -211,11 +331,12 @@ def build_section(sec):
                 if l:
                     mixed.append(l.pop(0))
         uniq = mixed
-    # lead story should have a picture
     for i, x in enumerate(uniq[:6]):
         if x["img"]:
             uniq.insert(0, uniq.pop(i))
             break
+    for x in uniq:
+        x.pop("thumb", None)
     return key, label, uniq[:n]
 
 
@@ -236,7 +357,7 @@ def embed(url, width):
 
 def main():
     with ThreadPoolExecutor(8) as ex:
-        sections = list(ex.map(build_section, SECTIONS))
+        sections = list(ex.map(build_section, load_sources()))
     seen = set()
     for i, (key, label, items) in enumerate(sections):
         keep = []
@@ -264,6 +385,10 @@ def main():
     open(OUT, "w", encoding="utf-8").write(page)
     total = sum(len(s["items"]) for s in data["sections"])
     print(f"wrote {OUT}: {total} stories, {len(page)//1024} KB")
+    for s_ in data["sections"]:
+        print(f"  {s_['label']}: {len(s_['items'])}")
+    for r in REPORT:
+        print("  note:", r)
 
 
 if __name__ == "__main__":

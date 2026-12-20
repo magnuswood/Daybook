@@ -110,7 +110,8 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) }
 @media (max-width: 819px) { .tabs { display: none } }
 @media (min-width: 820px) { .bar { display: none } body { padding-bottom: 0 } }
 .empty { color: var(--muted); padding: 20px 0 }
-.foot { color: var(--muted); font-size: 12px; text-align: center; padding-block: 8px 24px }
+.foot { color: var(--muted); font-size: 12px; text-align: center; padding-block: 8px 24px; line-height: 2 }
+.foot .edit { color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px }
 </style>
 
 <header class="top">
@@ -128,7 +129,7 @@ body { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)) }
 </header>
 <main class="wrap" id="main"></main>
 <nav class="bar" id="bar" aria-label="Sections"></nav>
-<div class="wrap foot">Free sources only. Paywalled publishers are filtered out of the searches. Stories open on the publisher's site.</div>
+<div class="wrap foot">Free sources only. Paywalled publishers are filtered out of the searches. Stories open on the publisher's site.<br><a class="edit" href="https://github.com/magnuswood/Daybook/edit/main/sources.txt" target="_blank" rel="noopener">Edit sources</a></div>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -189,7 +190,7 @@ const groupOf = (k) => GROUPS.find((g) => g.key === k || (g.sections || []).incl
 function today() {
   return DATA.sections.filter((s) => s.items.length).map((s, i) => {
     let body;
-    if (i === 0) body = lead(s.items[0]) + `<div class="grid">${s.items.slice(1, 4).map(card).join("")}</div>`;
+    if (i === 0) body = lead(s.items[0]) + `<div class="grid">${s.items.slice(1, 6).map(card).join("")}</div>`;
     else if (s.key in LISTS) body = `<div class="list">${s.items.slice(0, 3).map((x) => row(x, LISTS[s.key])).join("")}</div>`;
     else body = `<div class="grid">${s.items.slice(0, 3).map(card).join("")}</div>`;
     return `<section class="sec">${head(s, true)}${body}</section>`;

@@ -1,0 +1,63 @@
+# The Daybook: sources
+#
+# One source per line:   Section | Name | address
+#
+# Section is one of: UK, World, Environment, AI, Technology, Work, Writers, Country Diary, Gen X & Ageism
+# Name is what appears on the story card.
+# Address can be any web address: a site, a Substack (name.substack.com) or a feed.
+# The build finds the feed itself.
+#
+# Two special kinds of address:
+#   guardian:uk-news         a Guardian section, through the Guardian's own service
+#   search:ageism work       a news search; stories must mention the first word,
+#                            or the "quoted phrase" if there is one (paywalled publishers are left out)
+#
+# A line starting with # is ignored. Put # in front of a line to switch a source off.
+# Save the file and the Daybook rebuilds in about two minutes.
+
+UK | BBC | https://feeds.bbci.co.uk/news/uk/rss.xml
+UK | BBC Politics | https://feeds.bbci.co.uk/news/politics/rss.xml
+UK | BBC Business | https://feeds.bbci.co.uk/news/business/rss.xml
+UK | Guardian | guardian:uk-news
+UK | Guardian Politics | guardian:politics
+UK | Sky News | https://feeds.skynews.com/feeds/rss/uk.xml
+UK | Channel 4 News | https://www.channel4.com/news/feed
+
+World | BBC | https://feeds.bbci.co.uk/news/world/rss.xml
+World | Guardian | guardian:world
+World | Sky News | https://feeds.skynews.com/feeds/rss/world.xml
+
+Environment | BBC | https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+Environment | Guardian | guardian:environment
+
+AI | Guardian | guardian:technology/artificialintelligenceai
+AI | TechCrunch | https://techcrunch.com/category/artificial-intelligence/feed/
+AI | The Verge | https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+AI | The Decoder | https://the-decoder.com/feed/
+AI | Ars Technica | https://arstechnica.com/ai/feed/
+AI | OpenAI | https://openai.com/news/rss.xml
+AI | Google | https://blog.google/technology/ai/rss/
+AI | Latent Space | https://www.latent.space
+AI | Personal Agent UK | https://personalagent.uk
+AI | Ethan Mollick | https://www.oneusefulthing.org
+AI | Simon Willison | https://simonwillison.net/atom/everything/
+
+Technology | BBC | https://feeds.bbci.co.uk/news/technology/rss.xml
+Technology | Guardian | guardian:technology
+
+Work | Guardian | guardian:money/work-and-careers
+Work | Personnel Today | https://www.personneltoday.com/feed/
+Work | The Conversation | https://theconversation.com/uk/business/articles.atom
+
+Writers | Kevin Kelly | https://kk.org/thetechnium/feed/
+Writers | Austin Kleon | https://austinkleon.substack.com
+Writers | Maria Popova | https://www.themarginalian.org/feed/
+Writers | Seth Godin | https://seths.blog/feed/
+Writers | Robin Sloan | https://robinsloan.com/feed.xml
+
+Country Diary | Guardian | guardian:environment/series/country-diary
+
+Gen X & Ageism | Gen X | search:"Gen X" workers
+Gen X & Ageism | Ageism | search:ageism work
+Gen X & Ageism | Ageism | search:"age discrimination" employment
+Gen X & Ageism | Older workers | search:"older workers"
