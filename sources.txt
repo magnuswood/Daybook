@@ -33,7 +33,7 @@ Environment | Guardian | guardian:environment
 
 AI | Guardian | guardian:technology/artificialintelligenceai
 AI | TechCrunch | https://techcrunch.com/category/artificial-intelligence/feed/
-AI | The Verge | https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+
 AI | The Decoder | https://the-decoder.com/feed/
 AI | Ars Technica | https://arstechnica.com/ai/feed/
 AI | OpenAI | https://openai.com/news/rss.xml
